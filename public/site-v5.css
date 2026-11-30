@@ -31,8 +31,8 @@
   --gutter: 24px;
   --font: "SF Pro Text Local", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
   --display-font: "SF Pro Display Local", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
-  /* Apple system colours for the area segments. */
-  --c-1: #0071e3; --c-2: #af52de; --c-3: #ff9500; --c-4: #34c759; --c-5: #ff2d55; --c-6: #5ac8fa; --c-7: #5856d6; --c-8: #ffcc00; --c-other: #aeaeb2;
+  /* One muted blue ramp for the area segments: largest share darkest, fading step by step. */
+  --c-1: #1f5fa8; --c-2: #3672b6; --c-3: #4f86c2; --c-4: #6a99cd; --c-5: #85acd7; --c-6: #a0bfe0; --c-7: #b9d0e8; --c-8: #cfdeef; --c-other: #dcdfe4;
   --nav-ink: #1d1d1f; --nav-sheet: #fafafc; --nav-link: #333336; --nav-link-hover: #000; --nav-muted: #6e6e73; --nav-ease: cubic-bezier(.4,0,.6,1);
 }
 [data-theme="dark"] {
@@ -51,7 +51,7 @@
   --glass-border: rgba(255,255,255,.1);
   --tile-shadow: 0 0 0 1px rgba(255,255,255,.06);
   --tile-shadow-hover: 0 0 0 1px rgba(255,255,255,.1), 0 26px 56px rgba(0,0,0,.5);
-  --c-1: #0a84ff; --c-2: #bf5af2; --c-3: #ff9f0a; --c-4: #30d158; --c-5: #ff375f; --c-6: #64d2ff; --c-7: #5e5ce6; --c-8: #ffd60a; --c-other: #636366;
+  --c-1: #5b9be6; --c-2: #4e88cf; --c-3: #4376b8; --c-4: #3a66a1; --c-5: #32578a; --c-6: #2b4a75; --c-7: #253f62; --c-8: #203552; --c-other: #3a3a3c;
   --nav-ink: #e8e8ed; --nav-sheet: #161617; --nav-link: #e8e8ed; --nav-link-hover: #fff; --nav-muted: #86868b;
 }
 
