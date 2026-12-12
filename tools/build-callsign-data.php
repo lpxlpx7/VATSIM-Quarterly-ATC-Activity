@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Rebuilds ../callsign-data.php from ../vatsim.sqlite (VATSpy airports/FIRs)
+// Rebuilds ../callsign-data.php from tools/vatsim.sqlite (VATSpy airports/FIRs)
 // and tools/vnas_facilities.json (VATUSA vNAS facility tree, one entry per ARTCC).
 //
 //   php tools/build-callsign-data.php
@@ -10,7 +10,7 @@ declare(strict_types=1);
 // pdo_sqlite at runtime.
 
 $root = dirname(__DIR__);
-$db = new PDO('sqlite:' . $root . '/vatsim.sqlite');
+$db = new PDO('sqlite:' . __DIR__ . '/vatsim.sqlite');
 $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
 $airports = [];

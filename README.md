@@ -6,44 +6,40 @@ PHP version for `https://vqaa.jurina.org`.
 
 ```text
 project/
+├─ index.html
+├─ api.php
 ├─ lib.php
 ├─ callsign-data.php
-├─ vatsim.sqlite
+├─ assets/
+│  ├─ app.js
+│  ├─ site.css
+│  ├─ fonts/
+│  └─ img/icons/
 ├─ tools/
 │  ├─ build-callsign-data.php
+│  ├─ vatsim.sqlite
 │  └─ vnas_facilities.json
-├─ .env
-├─ .env.example
+├─ .htaccess
 ├─ .gitignore
-└─ public/
-   ├─ index.html
-   ├─ app-v5.js
-   ├─ site-v5.css
-   ├─ img/icons/
-   ├─ fonts/
-   ├─ api.php
-   └─ .htaccess
+├─ LICENSE
+└─ README.md
 ```
+
+The whole project directory is the web root.
 
 ## Callsign data
 
-Callsign lookup data lives in `callsign-data.php`, a plain PHP array, so `pdo_sqlite` is not required at runtime. The file is generated from `vatsim.sqlite` (17,809 airports and 1,235 FIR records from the VATSpy data project) and `tools/vnas_facilities.json` (the VATUSA vNAS facility tree: every ARTCC, TRACON, tower and position prefix). After updating either source, rebuild it locally with:
+Callsign lookup data lives in `callsign-data.php`, a plain PHP array, so `pdo_sqlite` is not required at runtime. The file is generated from `tools/vatsim.sqlite` (17,809 airports and 1,235 FIR records from the VATSpy data project) and `tools/vnas_facilities.json` (the VATUSA vNAS facility tree: every ARTCC, TRACON, tower and position prefix). After updating either source, rebuild it locally with:
 
 ```bash
 php tools/build-callsign-data.php
 ```
 
-`lib.php` sits one level above `public` and holds the VATSIM API calls and classification logic. The public PHP files load it with `require_once ../lib.php`.
+`lib.php` holds the VATSIM API calls and classification logic; `api.php` loads it with `require_once`. `.htaccess` blocks direct access to `lib.php`, `callsign-data.php`, `tools/` and dotfiles.
 
-## Environment
+## SSL certificates
 
-Optionally create `.env` in the project root (it must remain outside `public`):
-
-```env
-VATSIM_CA_BUNDLE=C:\php\extras\ssl\cacert.pem
-```
-
-If Windows PHP reports `unable to get local issuer certificate`, download `https://curl.se/ca/cacert.pem`, save it outside `public`, and set `VATSIM_CA_BUNDLE` to its full path. SSL certificate verification remains enabled. The included `.htaccess` also disables directory listing and blocks sensitive files.
+If Windows PHP reports `unable to get local issuer certificate`, download `https://curl.se/ca/cacert.pem` and save it beside `lib.php` (it is git-ignored and blocked by `.htaccess`). PHP's own `extras/ssl/cacert.pem` is also picked up. SSL certificate verification remains enabled.
 
 ## Endpoints
 
