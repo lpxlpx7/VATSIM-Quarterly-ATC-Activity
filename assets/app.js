@@ -30,18 +30,129 @@ const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ "&": "&
 function shareText(part, whole) { if (!whole) return "0%"; const value = part / whole * 100; return value >= 99.95 ? "100%" : value < 0.1 ? "<0.1%" : `${value.toFixed(1)}%`; }
 const SEGMENT_COLORS = 8;
 
-function divisionTile(group) {
-  const areas = group.areas.map((area, index) => ({ ...area, color: index < SEGMENT_COLORS ? index + 1 : "other", share: group.minutes ? area.minutes / group.minutes * 100 : 0 }));
-  const segments = areas.map(area => `<span class="share-segment" style="--share:${area.share};--seg:var(--c-${area.color})" title="${escapeHtml(area.name)} · ${shareText(area.minutes, group.minutes)}"></span>`).join("");
-  const rows = areas.map(area => `<details class="area-row"><summary><span class="area-dot" style="--seg:var(--c-${area.color})"></span><span class="area-name">${escapeHtml(area.name)}</span><span class="area-share">${shareText(area.minutes, group.minutes)}</span><span class="area-time">${minutesText(area.minutes)}</span><span class="icon icon-chevron" aria-hidden="true"></span></summary><div class="seat-list">${area.seats.map(seat => `<div class="seat-row"><span>${escapeHtml(seat.name)}</span><strong>${minutesText(seat.minutes)}</strong></div>`).join("")}</div></details>`).join("");
-  return `<article class="tile division-tile"><header class="division-head"><div><p class="tile-kicker">Division</p><h3>${escapeHtml(group.name)}</h3></div><strong class="division-time">${minutesText(group.minutes)}</strong></header><div class="share-bar" role="img" aria-label="${escapeHtml(group.name)} time by area">${segments}</div><div class="area-list">${rows}</div></article>`;
+/* ---------- Pie chart ----------
+   One slice per area, largest first, clockwise from 12 o'clock. A slice whose label
+   fits inside carries it there; any smaller slice is labelled outside with a leader
+   line, and outside labels are stacked per side so they never overlap. */
+const measureCtx = document.createElement("canvas").getContext("2d");
+function textWidth(text, size, weight = 600) { measureCtx.font = `${weight} ${size}px ${getComputedStyle(document.body).fontFamily}`; return measureCtx.measureText(text).width; }
+const shortName = name => String(name).split(" · ").pop();
+function polar(cx, cy, r, angle) { return [cx + r * Math.sin(angle), cy - r * Math.cos(angle)]; }
+function slicePath(cx, cy, r, a0, a1) {
+  if (a1 - a0 >= Math.PI * 2 - 1e-6) return `M${cx} ${cy - r}A${r} ${r} 0 1 1 ${cx - .01} ${cy - r}Z`;
+  const [x0, y0] = polar(cx, cy, r, a0), [x1, y1] = polar(cx, cy, r, a1);
+  return `M${cx} ${cy}L${x0} ${y0}A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1} ${y1}Z`;
+}
+/** True when a w×h box centred on (x, y) lies inside the slice, so the label can sit in it. */
+function fitsInside(cx, cy, r, a0, a1, x, y, w, h) {
+  return [[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([sx, sy]) => {
+    const px = x + sx * w / 2 - cx, py = y + sy * h / 2 - cy;
+    if (Math.hypot(px, py) > r - 4) return false;
+    if (a1 - a0 >= Math.PI * 2 - 1e-6) return true;
+    const TAU = Math.PI * 2, from = ((Math.atan2(px, -py) - a0) % TAU + TAU) % TAU;
+    return from > .02 && from < a1 - a0 - .02;
+  });
+}
+/** Spread outside labels on one side: keep each near its slice, at least `gap` apart, inside [top, bottom]. */
+function spreadLabels(labels, gap, top, bottom) {
+  labels.sort((a, b) => a.y - b.y);
+  labels.forEach((label, i) => { label.y = Math.max(label.y, top, i ? labels[i - 1].y + gap : top); });
+  for (let i = labels.length - 1; i >= 0; i--) labels[i].y = Math.min(labels[i].y, i === labels.length - 1 ? bottom : labels[i + 1].y - gap);
+}
+function pieChart(group, areas) {
+  const phone = phoneLayout.matches;
+  const W = phone ? 340 : 640, r = phone ? 78 : 112, font = phone ? 11 : 13, gap = font + 6;
+  /* Lay the slices out from a start angle and sort each label inside or outside. */
+  const layout = (offset, cx, cy) => {
+    const outside = { left: [], right: [] }, inside = [];
+    let angle = offset;
+    const slices = areas.map((area, index) => {
+      const a0 = angle, a1 = angle + Math.PI * 2 * area.share / 100; angle = a1;
+      return { area, index, a0, a1, mid: (a0 + a1) / 2 };
+    });
+    slices.forEach(slice => {
+      const { area, a0, a1, mid } = slice;
+      const name = shortName(area.name), pct = shareText(area.minutes, area.total);
+      const w = Math.max(textWidth(name, font), textWidth(pct, font)) + 6, h = font * 2 + 6;
+      const spots = a1 - a0 >= Math.PI * 2 - 1e-6 ? [[cx, cy]] : [.62, .5, .72, .4].map(k => polar(cx, cy, r * k, mid));
+      const spot = spots.find(([x, y]) => fitsInside(cx, cy, r, a0, a1, x, y, w, h));
+      if (spot) { inside.push({ slice, name, pct, x: spot[0], y: spot[1] }); return; }
+      slice.side = Math.sin(mid) >= 0 ? "right" : "left";
+      const [ex, ey] = polar(cx, cy, r + 14, mid);
+      outside[slice.side].push({ slice, name, pct, y: ey, ex, ey });
+    });
+    return { slices, inside, outside };
+  };
+  /* Areas are sorted largest first, so the slices that need leader lines form the tail.
+     Turn the pie so that tail is centred at 3 o'clock, where its labels have the most room. */
+  const first = layout(0, 0, 0);
+  const isOutside = new Set(first.outside.left.concat(first.outside.right).map(label => label.slice.index));
+  let tail = areas.length; while (tail > 0 && isOutside.has(tail - 1)) tail--;
+  const tailStart = tail < areas.length ? first.slices[tail].a0 : Math.PI * 2;
+  const offset = Math.PI / 2 - (tailStart + Math.PI * 2) / 2;
+  const H = Math.max(r * 2 + 48, isOutside.size * gap + 24), cy = H / 2;
+  /* With every label on the right, a phone shifts the pie left to give the labels the room. */
+  let cx = W / 2, result = layout(offset, cx, cy);
+  if (phone && result.outside.right.length && !result.outside.left.length) { cx = r + 10; result = layout(offset, cx, cy); }
+  const { slices, inside, outside } = result;
+  const labelSpace = W - cx - r - 34;
+  const fit = (name, pct) => { let text = name; while (text.length > 3 && textWidth(`${text} ${pct}`, font) > labelSpace) text = text.slice(0, -1); return text === name ? name : `${text.trimEnd()}…`; };
+  let labelsSvg = "";
+  for (const side of ["left", "right"]) {
+    spreadLabels(outside[side], gap, font, H - font / 2);
+    const dir = side === "right" ? 1 : -1, tx = cx + dir * (r + 30);
+    for (const label of outside[side]) {
+      const [sx, sy] = polar(cx, cy, r + 2, label.slice.mid);
+      labelsSvg += `<polyline class="pie-leader" points="${sx},${sy} ${label.ex},${label.ey} ${tx - dir * 4},${label.y}"/>`
+        + `<text class="pie-label" x="${tx}" y="${label.y}" text-anchor="${side === "right" ? "start" : "end"}" dominant-baseline="middle" font-size="${font}">${escapeHtml(fit(label.name, label.pct))} <tspan class="pie-pct">${label.pct}</tspan></text>`;
+    }
+  }
+  for (const label of inside) {
+    const ink = `var(--c-${label.slice.area.color}-ink)`;
+    labelsSvg += `<text class="pie-label is-inside" x="${label.x}" y="${label.y}" text-anchor="middle" font-size="${font}" style="fill:${ink}"><tspan x="${label.x}" dy="-.15em">${escapeHtml(label.name)}</tspan><tspan class="pie-pct" x="${label.x}" dy="1.25em">${label.pct}</tspan></text>`;
+  }
+  const paths = slices.map(({ area, index, a0, a1 }) => `<path class="pie-slice" d="${slicePath(cx, cy, r, a0, a1)}" style="fill:var(--c-${area.color})" data-area="${index}" tabindex="0" role="button" aria-label="${escapeHtml(area.name)}, ${shareText(area.minutes, area.total)}, ${minutesText(area.minutes)}"><title>${escapeHtml(area.name)} · ${shareText(area.minutes, area.total)} · ${minutesText(area.minutes)}</title></path>`).join("");
+  return `<svg class="pie" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-label="${escapeHtml(group.name)} time by area"><g class="pie-slices" style="transform-origin:${cx}px ${cy}px">${paths}</g><g class="pie-labels" aria-hidden="true">${labelsSvg}</g></svg>`;
 }
 
+function divisionTile(group) {
+  const areas = group.areas.map((area, index) => ({ ...area, total: group.minutes, color: index < SEGMENT_COLORS ? index + 1 : "other", share: group.minutes ? area.minutes / group.minutes * 100 : 0 }));
+  const rows = areas.map(area => `<details class="area-row"><summary><span class="area-dot" style="--seg:var(--c-${area.color})"></span><span class="area-name">${escapeHtml(area.name)}</span><span class="area-share">${shareText(area.minutes, group.minutes)}</span><span class="area-time">${minutesText(area.minutes)}</span><span class="icon icon-chevron" aria-hidden="true"></span></summary><div class="seat-list">${area.seats.map(seat => `<div class="seat-row"><span>${escapeHtml(seat.name)}</span><strong>${minutesText(seat.minutes)}</strong></div>`).join("")}</div></details>`).join("");
+  return `<article class="tile division-tile"><header class="division-head"><div><p class="tile-kicker">Division</p><h3>${escapeHtml(group.name)}</h3></div><strong class="division-time">${minutesText(group.minutes)}</strong></header><div class="pie-wrap">${pieChart(group, areas)}</div><div class="area-list">${rows}</div></article>`;
+}
+
+/* Clicking a slice opens its area row below; hovering either one highlights the other. */
+function focusArea(tile, index, open) {
+  tile.querySelectorAll(".pie-slice").forEach(path => path.classList.toggle("is-dim", index !== null && path.dataset.area !== String(index)));
+  tile.querySelectorAll(".area-row").forEach((row, i) => row.classList.toggle("is-active", i === index));
+  if (open && index !== null) { const row = tile.querySelectorAll(".area-row")[index]; row.open = true; row.scrollIntoView({ block: "nearest", behavior: reduceMotion.matches ? "auto" : "smooth" }); }
+}
+function bindPies() {
+  els.list.querySelectorAll(".division-tile").forEach(tile => {
+    tile.querySelectorAll(".pie-slice").forEach(path => {
+      const index = Number(path.dataset.area);
+      path.addEventListener("click", () => focusArea(tile, index, true));
+      path.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); focusArea(tile, index, true); } });
+      path.addEventListener("pointerenter", () => focusArea(tile, index, false));
+      path.addEventListener("pointerleave", () => focusArea(tile, null, false));
+    });
+    tile.querySelectorAll(".area-row summary").forEach((summary, index) => {
+      summary.addEventListener("pointerenter", () => focusArea(tile, index, false));
+      summary.addEventListener("pointerleave", () => focusArea(tile, null, false));
+    });
+  });
+}
+
+let lastRender = null;
 function render(summary, label) {
+  lastRender = [summary, label];
   els.total.textContent = minutesText(summary.totalMinutes); els.sessions.textContent = summary.recordCount; els.regions.textContent = summary.areaCount; els.label.textContent = label;
   els.list.innerHTML = summary.divisions.length ? summary.divisions.map(divisionTile).join("") : `<div class="tile empty-state">No ATC time found in this UTC quarter.</div>`;
-  requestAnimationFrame(() => requestAnimationFrame(() => els.list.querySelectorAll(".share-bar").forEach(bar => bar.classList.add("is-drawn"))));
+  bindPies();
+  requestAnimationFrame(() => requestAnimationFrame(() => els.list.querySelectorAll(".pie").forEach(pie => pie.classList.add("is-drawn"))));
 }
+/* The chart is laid out for phone or desktop width, so redraw it when the layout switches. */
+phoneLayout.addEventListener("change", () => { if (lastRender) render(...lastRender); });
 async function fetchSummary(cid, quarterParam, signal) { const response = await fetch(`/api.php?cid=${encodeURIComponent(cid)}&quarter=${quarterParam}`, { cache: "no-store", signal }); const type = response.headers.get("content-type") || ""; if (!type.includes("application/json")) throw new Error(`The activity service returned an error (${response.status}). Try again later.`); const payload = await response.json(); if (!response.ok) throw new Error(payload.error || payload.detail || `Activity service returned ${response.status}.`); return payload; }
 /* Only the latest request may render: switching quarters cancels the one still in flight,
    so a slow answer for the other quarter can never overwrite the selected one. */
