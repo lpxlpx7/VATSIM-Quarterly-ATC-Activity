@@ -1,0 +1,9 @@
+Options -Indexes
+DirectoryIndex index.html
+<FilesMatch "^\.|\.(key|pem|crt|secret|log|sqlite|json|md)$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "^(lib|callsign-data)\.php$">
+  Require all denied
+</FilesMatch>
+RedirectMatch 404 ^/tools(/|$)

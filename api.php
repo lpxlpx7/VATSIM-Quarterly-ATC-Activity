@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../lib.php';
+require_once __DIR__ . '/lib.php';
 
 $cid = $_GET['cid'] ?? '';
 if (!preg_match('/^\d{3,10}$/', $cid)) {

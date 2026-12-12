@@ -1,11 +1,11 @@
 /* VATSIM Quarterly ATC Activity — styled after jurina.org (apple.com conventions). */
 
 /* ---------- Fonts ---------- */
-@font-face { font-family: "SF Pro Text Local"; src: url("/fonts/SF-Pro-Text-Regular.otf") format("opentype"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "SF Pro Text Local"; src: url("/fonts/SF-Pro-Text-Semibold.otf") format("opentype"); font-weight: 600; font-display: swap; }
-@font-face { font-family: "SF Pro Display Local"; src: url("/fonts/SF-Pro-Display-Regular.otf") format("opentype"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "SF Pro Display Local"; src: url("/fonts/SF-Pro-Display-Semibold.otf") format("opentype"); font-weight: 600; font-display: swap; }
-@font-face { font-family: "SF Pro Display Local"; src: url("/fonts/SF-Pro-Display-Bold.otf") format("opentype"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "SF Pro Text Local"; src: url("/assets/fonts/SF-Pro-Text-Regular.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "SF Pro Text Local"; src: url("/assets/fonts/SF-Pro-Text-Semibold.otf") format("opentype"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "SF Pro Display Local"; src: url("/assets/fonts/SF-Pro-Display-Regular.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "SF Pro Display Local"; src: url("/assets/fonts/SF-Pro-Display-Semibold.otf") format("opentype"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "SF Pro Display Local"; src: url("/assets/fonts/SF-Pro-Display-Bold.otf") format("opentype"); font-weight: 700; font-display: swap; }
 
 /* ---------- Tokens ---------- */
 :root {
@@ -69,18 +69,18 @@ svg { display: block; }
 .eyebrow { margin: 0 0 14px; color: var(--muted); font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
 .is-booting *, .is-booting *::before, .is-booting *::after { transition: none !important; }
 
-/* ---------- Icons (Ionicons, MIT: img/icons/LICENSE-ionicons.txt) ---------- */
+/* ---------- Icons (Ionicons, MIT: assets/img/icons/LICENSE-ionicons.txt) ---------- */
 .icon {
   display: inline-block; flex: none; width: 1em; height: 1em; vertical-align: -.125em;
   background-color: currentColor;
   -webkit-mask: var(--icon) center / contain no-repeat;
   mask: var(--icon) center / contain no-repeat;
 }
-.icon-sun { --icon: url("/img/icons/sunny.svg"); }
-.icon-moon { --icon: url("/img/icons/moon.svg"); }
-.icon-close { --icon: url("/img/icons/close-outline.svg"); }
-.icon-chevron { --icon: url("/img/icons/chevron-forward-outline.svg"); width: .7em; height: .7em; vertical-align: -.02em; }
-.icon-external { --icon: url("/img/icons/arrow-forward-outline.svg"); width: .72em; height: .72em; vertical-align: -.02em; transform: rotate(-45deg); }
+.icon-sun { --icon: url("/assets/img/icons/sunny.svg"); }
+.icon-moon { --icon: url("/assets/img/icons/moon.svg"); }
+.icon-close { --icon: url("/assets/img/icons/close-outline.svg"); }
+.icon-chevron { --icon: url("/assets/img/icons/chevron-forward-outline.svg"); width: .7em; height: .7em; vertical-align: -.02em; }
+.icon-external { --icon: url("/assets/img/icons/arrow-forward-outline.svg"); width: .72em; height: .72em; vertical-align: -.02em; transform: rotate(-45deg); }
 
 /* ---------- Header ---------- */
 .site-header {
