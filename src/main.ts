@@ -2,11 +2,12 @@ import "../assets/site.css";
 import type { Division, Summary } from "./activity.ts";
 import { escapeHtml, minutesText, shareText } from "./format.ts";
 import { pieChart, type PieArea } from "./pie.ts";
+import { forgetCid, saveCid, savedCid } from "./saved-cid.ts";
 import { quarter, quarterKey, quarterName } from "./quarter.ts";
 
 const $ = <T extends Element = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const els = {
-  cid: $<HTMLInputElement>("#cid"), connect: $<HTMLButtonElement>("#connect"), demo: $<HTMLButtonElement>("#demo"), message: $("#activity-status"),
+  cid: $<HTMLInputElement>("#cid"), cidHelp: $("#cid-help-text"), forget: $<HTMLButtonElement>("#forget-cid"), connect: $<HTMLButtonElement>("#connect"), demo: $<HTMLButtonElement>("#demo"), message: $("#activity-status"),
   dashboard: $("#activity"), quarter: $("#quarter-name"), quarterOptions: [...document.querySelectorAll<HTMLButtonElement>(".quarter-option")],
   previousQuarterName: $("#previous-quarter-name"), currentQuarterName: $("#current-quarter-name"),
   utcStart: $("#utc-start"), utcEnd: $("#utc-end"), localZone: $("#local-zone"), localStart: $("#local-start"), localEnd: $("#local-end"),
@@ -100,7 +101,7 @@ async function load(cid = els.cid.value.trim(), { scroll = false } = {}) {
     const { loadActivity } = await import("./activity.ts");
     const summary = await loadActivity(cid, quarter(offset), request.signal);
     if (activeRequest !== request) return;
-    setLoading(false); render(summary, `CID ${cid}`);
+    setLoading(false); render(summary, `CID ${cid}`); saveCid(cid); showSaved(true);
   } catch (error) {
     if (activeRequest !== request) return;
     setLoading(false);
@@ -173,9 +174,26 @@ function selectQuarterButton(button: HTMLButtonElement) { els.quarterOptions.for
 els.connect.addEventListener("click", () => void load(undefined, { scroll: true }));
 els.demo.addEventListener("click", sample);
 els.quarterOptions.forEach(button => button.addEventListener("click", () => { if (button.classList.contains("is-selected")) return; selectQuarterButton(button); setQuarter(Number(button.dataset.quarterOffset)); if (validCid(els.cid.value.trim())) void load(); }));
+/* ---------- Saved CID (cookie) ---------- */
+const EMPTY_STATE = `<div class="tile empty-state">Enter a CID to load ATC time.</div>`;
+function showSaved(saved: boolean) {
+  els.forget.hidden = !saved;
+  els.cidHelp.textContent = saved ? "Your CID is saved on this device." : "Enter your CID, or try the sample data.";
+}
+els.forget.addEventListener("click", () => {
+  forgetCid(); showSaved(false);
+  activeRequest?.abort(); activeRequest = null; setLoading(false); lastRender = null;
+  els.cid.value = ""; setMessage("");
+  for (const stat of [els.total, els.sessions, els.regions]) stat.textContent = "—";
+  els.label.textContent = "Waiting for CID"; els.list.innerHTML = EMPTY_STATE;
+  els.cid.focus();
+});
+
 els.cid.addEventListener("keydown", event => { if (event.key === "Enter") void load(undefined, { scroll: true }); });
 selectQuarterButton($<HTMLButtonElement>(".quarter-option.is-selected"));
 setQuarter(); window.setInterval(syncQuarter, 60000);
 initTheme(); initMobileMenu(); initModals(); initReveal();
+const remembered = savedCid();
+if (remembered) { els.cid.value = remembered; showSaved(true); void load(remembered); }
 void document.body.offsetWidth;
 document.documentElement.classList.remove("is-booting");

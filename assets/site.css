@@ -181,6 +181,10 @@ input:focus { border-color: var(--button); box-shadow: 0 0 0 4px rgba(0,113,227,
 input:focus-visible { outline: 0; }
 .input-row .button { min-height: 48px; }
 .field-help { margin: 12px 0 6px; color: var(--muted); font-size: 14px; line-height: 1.43; letter-spacing: -.016em; }
+.link-button { padding: 0; border: 0; background: none; color: var(--blue); font-size: inherit; cursor: pointer; }
+.link-button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.link-button[hidden] { display: none; }
+.modal-card code { font-size: .9em; }
 .message { min-height: 20px; margin: 10px 0 0; color: var(--danger); font-size: 14px; line-height: 1.43; }
 .message:empty { min-height: 0; margin: 0; }
 
