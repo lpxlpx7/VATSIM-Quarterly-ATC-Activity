@@ -25,8 +25,11 @@ async function fetchPage(cid: string, offset: number, signal: AbortSignal): Prom
   const response = await fetch(`${API_BASE}/v2/members/${encodeURIComponent(cid)}/atc?limit=${PAGE_SIZE}&offset=${offset}`, { cache: "no-store", headers: { Accept: "application/json" }, signal });
   const type = response.headers.get("content-type") ?? "";
   const payload: AtcPage | null = type.includes("json") ? await response.json() : null;
+  // A JSON body means the answer came from VATSIM; anything else (an HTML error page)
+  // came from the proxy in front of it, so a 404 there is a server problem, not a missing member.
+  if (!payload) throw new Error(`The VATSIM API proxy returned an error (${response.status}). Check the /vatsim-api server configuration.`);
   if (response.status === 404) throw new Error("No VATSIM member was found for this CID.");
-  if (!response.ok || !payload) throw new Error(payload?.detail || `The VATSIM API returned an error (${response.status}). Try again later.`);
+  if (!response.ok) throw new Error(payload.detail || `The VATSIM API returned an error (${response.status}). Try again later.`);
   return payload;
 }
 
