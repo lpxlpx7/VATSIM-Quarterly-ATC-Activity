@@ -1,11 +1,11 @@
 /* VATSIM Quarterly ATC Activity — styled after jurina.org (apple.com conventions). */
 
 /* ---------- Fonts ---------- */
-@font-face { font-family: "SF Pro Text Local"; src: url("/assets/fonts/SF-Pro-Text-Regular.otf") format("opentype"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "SF Pro Text Local"; src: url("/assets/fonts/SF-Pro-Text-Semibold.otf") format("opentype"); font-weight: 600; font-display: swap; }
-@font-face { font-family: "SF Pro Display Local"; src: url("/assets/fonts/SF-Pro-Display-Regular.otf") format("opentype"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "SF Pro Display Local"; src: url("/assets/fonts/SF-Pro-Display-Semibold.otf") format("opentype"); font-weight: 600; font-display: swap; }
-@font-face { font-family: "SF Pro Display Local"; src: url("/assets/fonts/SF-Pro-Display-Bold.otf") format("opentype"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "SF Pro Text Local"; src: url("./fonts/SF-Pro-Text-Regular.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "SF Pro Text Local"; src: url("./fonts/SF-Pro-Text-Semibold.otf") format("opentype"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "SF Pro Display Local"; src: url("./fonts/SF-Pro-Display-Regular.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "SF Pro Display Local"; src: url("./fonts/SF-Pro-Display-Semibold.otf") format("opentype"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "SF Pro Display Local"; src: url("./fonts/SF-Pro-Display-Bold.otf") format("opentype"); font-weight: 700; font-display: swap; }
 
 /* ---------- Tokens ---------- */
 :root {
@@ -78,11 +78,11 @@ svg { display: block; }
   -webkit-mask: var(--icon) center / contain no-repeat;
   mask: var(--icon) center / contain no-repeat;
 }
-.icon-sun { --icon: url("/assets/img/icons/sunny.svg"); }
-.icon-moon { --icon: url("/assets/img/icons/moon.svg"); }
-.icon-close { --icon: url("/assets/img/icons/close-outline.svg"); }
-.icon-chevron { --icon: url("/assets/img/icons/chevron-forward-outline.svg"); width: .7em; height: .7em; vertical-align: -.02em; }
-.icon-external { --icon: url("/assets/img/icons/arrow-forward-outline.svg"); width: .72em; height: .72em; vertical-align: -.02em; transform: rotate(-45deg); }
+.icon-sun { --icon: url("./img/icons/sunny.svg"); }
+.icon-moon { --icon: url("./img/icons/moon.svg"); }
+.icon-close { --icon: url("./img/icons/close-outline.svg"); }
+.icon-chevron { --icon: url("./img/icons/chevron-forward-outline.svg"); width: .7em; height: .7em; vertical-align: -.02em; }
+.icon-external { --icon: url("./img/icons/arrow-forward-outline.svg"); width: .72em; height: .72em; vertical-align: -.02em; transform: rotate(-45deg); }
 
 /* ---------- Header ---------- */
 .site-header {
@@ -235,7 +235,42 @@ input:focus-visible { outline: 0; }
 
 /* ---------- Divisions: iOS storage-style share bar ---------- */
 .division-list { display: grid; gap: 20px; transition: opacity .3s ease; }
-.division-list.is-loading { opacity: .4; pointer-events: none; }
+/* ---------- Loading skeletons ---------- */
+/* Grey placeholder shapes with a soft sheen; no text or numbers are shown while loading. */
+:root { --bone: #e8e8ed; --bone-sheen: rgba(255,255,255,.65); }
+[data-theme="dark"] { --bone: #2c2c2e; --bone-sheen: rgba(255,255,255,.06); }
+@keyframes skeleton-sheen { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.skeleton, .dashboard.is-loading :is(.stat-card strong, .data-label) {
+  background-color: var(--bone);
+  background-image: linear-gradient(90deg, transparent 0%, var(--bone-sheen) 50%, transparent 100%);
+  background-size: 50% 100%; background-repeat: no-repeat;
+  animation: skeleton-sheen 1.4s ease-in-out infinite;
+}
+.skeleton { display: block; height: 14px; border-radius: 7px; }
+.dashboard.is-loading .stat-card strong { width: 3.2em; max-width: 100%; border-radius: 12px; color: transparent; }
+.dashboard.is-loading .stat-primary strong { background-color: rgba(0,113,227,.14); }
+[data-theme="dark"] .dashboard.is-loading .stat-primary strong { background-color: rgba(41,151,255,.16); }
+.dashboard.is-loading .data-label { width: 96px; color: transparent; }
+.skeleton-tile { pointer-events: none; }
+.skeleton-tile .division-head { align-items: flex-end; }
+.sk-kicker { width: 64px; height: 10px; margin-bottom: 12px; }
+.sk-title { width: 148px; height: 32px; border-radius: 10px; }
+.sk-division-time { width: 104px; height: 26px; border-radius: 9px; }
+/* A grey disc the size of the real pie (r 112, or 78 on a phone), so the tile keeps its height. */
+.sk-pie { width: 224px; height: 224px; margin: 24px auto; border-radius: 50%; }
+.skeleton-row { min-height: 56px; display: grid; grid-template-columns: 10px minmax(0, 1fr) 56px 7.5em; align-items: center; gap: 14px; border-top: 1px solid var(--hairline); }
+.skeleton-row:first-child { border-top: 0; }
+.sk-dot { width: 10px; height: 10px; border-radius: 50%; }
+.sk-name { width: min(220px, 70%); }
+.skeleton-row:nth-child(2n) .sk-name { width: min(160px, 55%); }
+.sk-time { width: 64px; justify-self: end; }
+@media (max-width: 734px) {
+  .sk-pie { width: 156px; height: 156px; margin-block: 24px; }
+  .skeleton-tile .division-head { align-items: flex-start; }
+  .skeleton-row { grid-template-columns: 10px minmax(0, 1fr) 48px; }
+  .sk-time { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .skeleton, .dashboard.is-loading :is(.stat-card strong, .data-label) { animation: none; background-image: none; } }
 .empty-state { padding: 56px 32px; color: var(--muted); font-size: 17px; text-align: center; }
 .division-tile { padding: 40px; }
 .division-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
