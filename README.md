@@ -1,55 +1,62 @@
 # VATSIM Quarterly ATC Activity
 
-PHP version for `https://vqaa.jurina.org`.
+TypeScript + Vite static site for `https://vqaa.jurina.org`. There is no backend: the browser fetches the ATC history from the VATSIM API, classifies each session and aggregates it by quarter itself.
 
 ## Files
 
 ```text
 project/
 ├─ index.html
-├─ api.php
-├─ lib.php
-├─ callsign-data.php
+├─ src/
+│  ├─ main.ts               page UI, loading skeletons
+│  ├─ pie.ts                per-Division pie chart with leader-line labels
+│  ├─ activity.ts           VATSIM API paging and quarterly aggregation
+│  ├─ classify.ts           callsign → Division / area
+│  ├─ quarter.ts, format.ts
+│  └─ data/callsign-data.json   generated, do not edit
 ├─ assets/
-│  ├─ app.js
 │  ├─ site.css
 │  ├─ fonts/
 │  └─ img/icons/
 ├─ tools/
-│  ├─ build-callsign-data.php
+│  ├─ build-callsign-data.ts
 │  ├─ vatsim.sqlite
 │  └─ vnas_facilities.json
-├─ .htaccess
-├─ .gitignore
+├─ deploy/nginx.conf        production static hosting + /vatsim-api proxy
+├─ vite.config.ts           dev/preview proxy for /vatsim-api
+├─ package.json, tsconfig.json
 ├─ LICENSE
 └─ README.md
 ```
 
-The whole project directory is the web root.
+## Development
+
+```bash
+npm install
+npm run dev       # http://localhost:5173
+npm run build     # type-check, then write the site to dist/
+npm run preview   # serve dist/ locally
+```
+
+Deploy by copying `dist/` to the web root; `deploy/nginx.conf` is a complete server block.
+
+## Why a proxy
+
+`api.vatsim.net` sends no `Access-Control-Allow-Origin` header, so a browser cannot call it from another origin. The page calls `/vatsim-api/v2/members/<cid>/atc` on its own origin instead. In development Vite forwards that path (`vite.config.ts`); in production nginx does (`deploy/nginx.conf`). Both drop the visitor's `Origin`, `Referer` and `Cookie` headers, and the nginx config forwards only that one read-only endpoint. To use a different proxy, set `VITE_VATSIM_API_BASE` at build time.
 
 ## Callsign data
 
-Callsign lookup data lives in `callsign-data.php`, a plain PHP array, so `pdo_sqlite` is not required at runtime. The file is generated from `tools/vatsim.sqlite` (17,809 airports and 1,235 FIR records from the VATSpy data project) and `tools/vnas_facilities.json` (the VATUSA vNAS facility tree: every ARTCC, TRACON, tower and position prefix). After updating either source, rebuild it locally with:
+`src/data/callsign-data.json` is generated from `tools/vatsim.sqlite` (17,809 airports and 1,235 FIR records from the VATSpy data project) and `tools/vnas_facilities.json` (the VATUSA vNAS facility tree: every ARTCC, TRACON, tower and position prefix). After updating either source, rebuild it with:
 
 ```bash
-php tools/build-callsign-data.php
+npm run build:data   # Node 22.13+ (built-in node:sqlite)
 ```
 
-`lib.php` holds the VATSIM API calls and classification logic; `api.php` loads it with `require_once`. `.htaccess` blocks direct access to `lib.php`, `callsign-data.php`, `tools/` and dotfiles.
+The page loads this data only when someone looks up a CID (about 100 kB gzipped).
 
-## SSL certificates
+## Classification
 
-If Windows PHP reports `unable to get local issuer certificate`, download `https://curl.se/ca/cacert.pem` and save it beside `lib.php` (it is git-ignored and blocked by `.htaccess`). PHP's own `extras/ssl/cacert.pem` is also picked up. SSL certificate verification remains enabled.
-
-## Endpoints
-
-```text
-GET /api.php?cid=1749073
-```
-
-The server fetches ATC history from the VATSIM API, classifies it, and aggregates it by quarter. The browser receives only the summary.
-
-Each callsign is grouped by VATSIM Division (VATUSA, VATPRC, VATEUD, VATUK, VATCAN, VATJPN, VATSEA, VATRUS, VATMENA …) and an area (ARTCC for VATUSA, FIR for VATCAN/VATPRC/VATUK, vACC for VATEUD, country for the rest). Resolution order in `classify_callsign()`:
+Each callsign is grouped by VATSIM Division (VATUSA, VATPRC, VATEUD, VATUK, VATCAN, VATJPN, VATSEA, VATRUS, VATMENA …) and an area (ARTCC for VATUSA, FIR for VATCAN/VATPRC/VATUK, vACC for VATEUD, country for the rest). Resolution order in `classifyCallsign()` (`src/classify.ts`):
 
 1. Special callsigns (`NAT`, `ZAK`, VATUK/VATPAC TMA names such as `ESSEX_APP`, `SY_APP`).
 2. VATUSA vNAS facilities and positions (`MEM_22_CTR`, `HSV_E_APP`, `L30_APP`, `HNL_02_CTR`, `GUM_R5_CTR`).
